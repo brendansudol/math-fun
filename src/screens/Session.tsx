@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
+import { HelpPanel } from '../components/HelpPanel'
 import { Keypad } from '../components/Keypad'
 import { OpIcon } from '../components/OpIcon'
 import { Deck, OP_INFO, factKey, opsFor, type Fact } from '../lib/facts'
+import { hintFor } from '../lib/hints'
 import { TIME_TRIAL_SECONDS, type SessionConfig, type SessionResult } from '../lib/session'
 import { POINTS, getProfile, recordAnswer, recordKey, submitRecord, updateProfile } from '../lib/store'
 
@@ -14,8 +16,16 @@ type Phase = 'countdown' | 'ask' | 'correct' | 'wrong' | 'over'
 
 const FEEDBACK_MS = { correct: 280, wrong: 1700, wrongTimed: 1100, goal: 550, timeUp: 1100 }
 
+/** How long a card sits unanswered before the help button starts to glow. */
+const NUDGE_MS = 6000
+
+/** After a miss, ignore "next" this long, so a double tap or held Enter can't skip the tip. */
+const TIP_MIN_MS = 600
+
 export function Session({ config, onFinish }: Props) {
   const { mode, goal = 10 } = config
+  // Hints are for learning; Time Trial and Streak are about speed, so they go without.
+  const helpOn = mode === 'guided' || mode === 'endless' || mode === 'bonus'
   const deck = useRef<Deck | null>(null)
   if (!deck.current) deck.current = new Deck(opsFor(config.op), config.numbers, config.format, getProfile().stats)
 
@@ -26,10 +36,17 @@ export function Session({ config, onFinish }: Props) {
   const [count, setCount] = useState(3)
   const [now, setNow] = useState(() => Date.now())
   const [, rerender] = useReducer((x: number) => x + 1, 0)
+  /** 0: no hint open. 1–3: how much of the hint is showing. */
+  const [help, setHelp] = useState(0)
+  /** On touch screens the hint takes the keypad's place; "Got it" puts the keypad back. */
+  const [helpHidden, setHelpHidden] = useState(false)
+  const [nudge, setNudge] = useState(false)
+  const hint = useMemo(() => hintFor(fact), [fact])
 
   const phaseRef = useRef(phase)
   const tally = useRef({ correct: 0, attempts: 0, streak: 0, bestStreak: 0, misses: [] as Fact[], answerMs: 0 })
   const askedAt = useRef(Date.now())
+  const missedAt = useRef(0)
   const endsAt = useRef<number | null>(null)
   const timers = useRef<number[]>([])
   const done = useRef(false)
@@ -58,6 +75,13 @@ export function Session({ config, onFinish }: Props) {
   useEffect(() => {
     if (phase === 'ask') inputRef.current?.focus({ preventScroll: true })
   }, [phase, cardId])
+
+  // Glow the help button when a card has been up a while with no hint open.
+  useEffect(() => {
+    if (!helpOn || phase !== 'ask' || help > 0) return
+    const id = window.setTimeout(() => setNudge(true), NUDGE_MS)
+    return () => clearTimeout(id)
+  }, [helpOn, phase, help, cardId])
 
   // 3-2-1-Go before a time trial.
   useEffect(() => {
@@ -144,18 +168,33 @@ export function Session({ config, onFinish }: Props) {
     setFact(deck.current!.next(factKey(fact)))
     setCardId((id) => id + 1)
     setInput('')
+    setHelp(0)
+    setHelpHidden(false)
+    setNudge(false)
     askedAt.current = Date.now()
     setPhase('ask')
+  }
+
+  const leaveTip = () => {
+    if (phaseRef.current === 'wrong' && Date.now() - missedAt.current >= TIP_MIN_MS) nextCard()
+  }
+
+  const openHelp = () => {
+    setNudge(false)
+    // Reopening a hidden hint picks up where it left off.
+    if (help > 0 && helpHidden) setHelpHidden(false)
+    else setHelp((h) => Math.min(3, Math.max(1, h + 1)))
   }
 
   const submit = (value: string) => {
     if (phaseRef.current !== 'ask' || value === '') return
     const ms = Date.now() - askedAt.current
     const ok = Number(value) === fact.answer
+    const hinted = help > 0
     const t = tally.current
     t.attempts++
     t.answerMs += ms
-    recordAnswer(fact, ok, ms)
+    recordAnswer(fact, ok, ms, hinted)
 
     if (ok) {
       t.correct++
@@ -163,15 +202,19 @@ export function Session({ config, onFinish }: Props) {
       t.bestStreak = Math.max(t.bestStreak, t.streak)
       setPhase('correct')
       const reached = (mode === 'guided' && t.correct >= goal) || (mode === 'bonus' && t.streak >= goal)
+      // A fact solved with a hint comes back a few cards later, to try on its own.
+      if (hinted) deck.current!.missed(fact)
       if (reached) finish(true, FEEDBACK_MS.goal)
       else later(nextCard, FEEDBACK_MS.correct)
     } else {
       t.misses.push(fact)
       t.streak = 0
       deck.current!.missed(fact)
+      missedAt.current = Date.now()
       setPhase('wrong')
       if (mode === 'streak') finish(false, FEEDBACK_MS.wrong)
-      else later(nextCard, mode === 'timed' ? FEEDBACK_MS.wrongTimed : FEEDBACK_MS.wrong)
+      // With hints on, a miss shows a strategy and waits for "Next card".
+      else if (!helpOn) later(nextCard, mode === 'timed' ? FEEDBACK_MS.wrongTimed : FEEDBACK_MS.wrong)
     }
     rerender()
   }
@@ -198,7 +241,8 @@ export function Session({ config, onFinish }: Props) {
       } else if (e.key === 'Backspace') {
         type(input.slice(0, -1))
       } else if (e.key === 'Enter') {
-        submit(input)
+        if (phaseRef.current === 'wrong' && helpOn) leaveTip()
+        else submit(input)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -212,6 +256,19 @@ export function Session({ config, onFinish }: Props) {
     mode !== 'timed' || endsAt.current === null ? 1 : Math.max(0, (endsAt.current - now) / (TIME_TRIAL_SECONDS * 1000))
 
   const showEquation = phase !== 'countdown' && !(phase === 'over' && mode === 'timed')
+  const showTip = helpOn && phase === 'wrong'
+  const showHelp = helpOn && (showTip || (help > 0 && !helpHidden))
+  const helpPanel = showHelp && (
+    <HelpPanel
+      key={cardId}
+      hint={hint}
+      level={showTip ? Math.max(help, 2) : help}
+      variant={showTip ? 'tip' : 'help'}
+      onMore={() => setHelp((h) => Math.min(3, Math.max(showTip ? 2 : 1, h) + 1))}
+      onNext={leaveTip}
+      onClose={coarse && !showTip ? () => setHelpHidden(true) : undefined}
+    />
+  )
   const eqClass = config.op === 'mix' ? 'equation is-mix' : 'equation'
 
   const answerInput = (className: string) => (
@@ -238,7 +295,7 @@ export function Session({ config, onFinish }: Props) {
   )
 
   return (
-    <main className="page session">
+    <main className={showHelp ? 'page session is-helping' : 'page session'}>
       <div className="hud">
         {mode === 'guided' && <Progress value={t.correct} goal={goal} label={`${t.correct} of ${goal} correct`} />}
         {mode === 'bonus' && <Progress value={t.streak} goal={goal} label={`${t.streak} of ${goal} in a row`} />}
@@ -276,6 +333,17 @@ export function Session({ config, onFinish }: Props) {
           >
             <span className="card-glow glow-a" />
             <span className="card-glow glow-b" />
+            {helpOn && showEquation && phase === 'ask' && (help === 0 || helpHidden) && (
+              <button
+                type="button"
+                className={nudge ? 'help-btn is-nudge' : 'help-btn'}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={openHelp}
+              >
+                <BulbIcon />
+                {help === 0 ? 'Help' : 'Hint'}
+              </button>
+            )}
             {phase === 'countdown' && (
               <div key={count} className="countdown">
                 {count || 'Go!'}
@@ -329,8 +397,12 @@ export function Session({ config, onFinish }: Props) {
         </div>
       </div>
 
+      {!coarse && helpPanel}
+
       <div className="session-foot">
-        {coarse ? (
+        {coarse && showHelp ? (
+          helpPanel
+        ) : coarse ? (
           <Keypad
             disabled={phase !== 'ask'}
             onDigit={(d) => type(input + d)}
@@ -349,6 +421,18 @@ export function Session({ config, onFinish }: Props) {
         )}
       </div>
     </main>
+  )
+}
+
+function BulbIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.2 1.1 2v.7h5v-.7c0-.8.4-1.5 1.1-2A6 6 0 0 0 12 3z"
+        fill="currentColor"
+      />
+      <path d="M9.8 19h4.4M10.6 21.2h2.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   )
 }
 

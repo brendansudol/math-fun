@@ -92,7 +92,14 @@ export function shuffle<T>(items: T[]): T[] {
   return out
 }
 
-export type FactStat = { seen: number; correct: number; ms: number }
+export type FactStat = {
+  seen: number
+  /** Correct without a hint. */
+  correct: number
+  ms: number
+  /** Times a hint was opened on this fact. Older saves won't have it. */
+  hints?: number
+}
 
 /**
  * A shuffled deck over the chosen fact sets. Missed facts come back a few

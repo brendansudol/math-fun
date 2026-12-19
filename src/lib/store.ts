@@ -113,12 +113,17 @@ export function renameProfile(name: string, emoji: string) {
 
 export const POINTS = { correct: 1, step: 10 }
 
-export function recordAnswer(fact: Fact, correct: boolean, ms: number) {
+/**
+ * A hinted answer still earns its point, but doesn't count as known: the fact
+ * stays "not mastered" so practice keeps bringing it back.
+ */
+export function recordAnswer(fact: Fact, correct: boolean, ms: number, hinted = false) {
   updateProfile((p) => {
     const key = factKey(fact)
     const s = p.stats[key] ?? { seen: 0, correct: 0, ms: 0 }
     s.seen++
-    if (correct) s.correct++
+    if (correct && !hinted) s.correct++
+    if (hinted) s.hints = (s.hints ?? 0) + 1
     // Cap long pauses so a kid wandering off doesn't wreck their average.
     s.ms += Math.min(ms, 15000)
     p.stats[key] = s

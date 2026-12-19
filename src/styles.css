@@ -1780,6 +1780,9 @@ input:focus-visible {
 }
 
 .miss {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: 8px 16px;
   border-radius: 14px;
   background: #fff3ea;
@@ -1790,6 +1793,16 @@ input:focus-visible {
 
 .miss strong {
   color: var(--brick);
+}
+
+.miss-tip {
+  font-weight: 700;
+  font-size: 13px;
+  color: #a0623b;
+}
+
+.miss-tip::before {
+  content: '💡 ';
 }
 
 .summary-actions {
@@ -1823,6 +1836,318 @@ input:focus-visible {
     transform: translate(var(--drift), 110vh) rotate(var(--spin));
     opacity: 0.85;
   }
+}
+
+/* ---------- Hints ---------- */
+
+.help-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff8e8;
+  color: #9a6510;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow:
+    0 0 0 2px #f6dfae,
+    0 6px 14px -8px rgba(160, 110, 20, 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: fade-in 0.3s ease-out;
+}
+
+.help-btn svg {
+  color: var(--orange);
+}
+
+.help-btn:hover {
+  background: #fff2d4;
+}
+
+.help-btn.is-nudge {
+  animation: help-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes help-glow {
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 0 3px #f3c96b,
+      0 0 0 10px rgba(240, 165, 49, 0.22),
+      0 6px 14px -8px rgba(160, 110, 20, 0.45);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.session.is-helping .card-stack {
+  height: clamp(250px, 36vh, 360px);
+}
+
+.help-panel {
+  position: relative;
+  z-index: 1;
+  width: min(680px, 100%);
+  margin-top: 44px;
+  padding: 22px 26px 22px;
+  border-radius: 28px;
+  background: linear-gradient(170deg, #fffdf7 0%, #fff6e2 100%);
+  box-shadow:
+    0 0 0 2px #f6e2b8,
+    var(--shadow-card);
+  animation: help-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+/* Touch screens: the panel sits where the keypad was. */
+.session-foot > .help-panel {
+  margin-top: 0;
+}
+
+.help-panel.is-tip {
+  background: linear-gradient(170deg, #fffaf6 0%, #fff0e6 100%);
+  box-shadow:
+    0 0 0 2px #fbd9c2,
+    var(--shadow-card);
+}
+
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.help-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.help-badge {
+  grid-column: 1;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b07614;
+}
+
+.is-tip .help-badge {
+  color: #c0562a;
+}
+
+.help-title {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.help-speak {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-pill);
+  cursor: pointer;
+}
+
+.help-nudge {
+  margin: 10px 0 0;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.help-steps {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  animation: fade-in 0.3s ease-out;
+}
+
+.help-steps li {
+  position: relative;
+  padding-left: 38px;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  counter-increment: step;
+}
+
+.help-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffe6b3;
+  color: #8a5a0c;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.is-tip .help-steps li::before {
+  background: #ffdcc8;
+  color: var(--brick);
+}
+
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.help-actions:empty {
+  display: none;
+}
+
+/* Pictures: ten-frames and rows of dots. */
+
+.hv {
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--white);
+  animation: fade-in 0.3s ease-out;
+}
+
+.hv-frames {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hv-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 26px);
+  gap: 1px;
+  padding: 1px;
+  border-radius: 6px;
+  background: #d8dde4;
+}
+
+.hv-frame .hv-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--white);
+}
+
+.hv-frame .hv-dot::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.hv-frame .tone-a::after {
+  background: var(--sky);
+}
+
+.hv-frame .tone-b::after {
+  background: var(--orange);
+}
+
+.hv-frame .is-gone::after {
+  background: #e3e6ea;
+}
+
+.hv-frame .is-gone::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: #c23a22;
+  transform: rotate(-45deg);
+}
+
+.hv-array {
+  --dot: 14px;
+  display: grid;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hv-array.is-small {
+  --dot: 10px;
+  gap: 4px;
+}
+
+.hv-row {
+  position: relative;
+  display: flex;
+  gap: calc(var(--dot) * 0.4);
+  justify-content: center;
+}
+
+.hv-row .hv-dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--sky);
+}
+
+.hv-row.tone-b .hv-dot {
+  background: var(--orange);
+}
+
+.hv-row.is-gone .hv-dot {
+  background: #e3e6ea;
+}
+
+.hv-row.is-gone::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 3px;
+  border-radius: 2px;
+  background: #c23a22;
+}
+
+.hv-caption {
+  margin-top: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink-3);
 }
 
 /* ---------- Smaller screens ---------- */
@@ -2026,6 +2351,49 @@ input:focus-visible {
 
   .session-foot {
     margin-top: 34px;
+  }
+
+  .session.is-helping .card-stack {
+    height: clamp(200px, 28vh, 280px);
+  }
+
+  .help-btn {
+    top: 12px;
+    right: 12px;
+    padding: 6px 12px 6px 9px;
+    font-size: 14px;
+  }
+
+  .help-panel {
+    margin-top: 34px;
+    padding: 18px 18px;
+    border-radius: 24px;
+  }
+
+  .help-title {
+    font-size: 22px;
+  }
+
+  .help-nudge {
+    font-size: 18px;
+  }
+
+  .help-steps li {
+    font-size: 17px;
+  }
+
+  .hv-frame {
+    grid-template-columns: repeat(5, 22px);
+  }
+
+  .hv-frame .hv-dot {
+    width: 22px;
+    height: 22px;
+  }
+
+  .hv-frame .hv-dot::after {
+    width: 15px;
+    height: 15px;
   }
 
   .timer {

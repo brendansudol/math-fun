@@ -1,5 +1,6 @@
 import { Confetti } from '../components/Confetti'
 import { OP_INFO, factKey, type Fact } from '../lib/facts'
+import { hintFor } from '../lib/hints'
 import { currentStep, stepSubtitle, type Step } from '../lib/path'
 import { MODE_INFO, type SessionResult } from '../lib/session'
 import { useProfile } from '../lib/store'
@@ -81,7 +82,10 @@ export function Summary({ result: r, onAgain, onHome, onStep }: Props) {
           <ul className="miss-list">
             {misses.map((f) => (
               <li key={factKey(f)} className="miss">
-                <FactLine f={f} />
+                <span className="miss-fact">
+                  <FactLine f={f} />
+                </span>
+                <span className="miss-tip">{hintFor(f).title}</span>
               </li>
             ))}
           </ul>
