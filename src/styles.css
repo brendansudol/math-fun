@@ -540,6 +540,12 @@ input:focus-visible {
   display: none;
 }
 
+.path-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
 .path {
   display: flex;
   gap: 12px;

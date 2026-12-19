@@ -2,7 +2,7 @@
 
 Flash-card math practice for kids: plus, minus, times and divide facts for 2 through 12.
 
-- **Guided path**: step through each operation, a few numbers at a time, with reviews along the way.
+- **Guided path**: step through each operation, a few numbers at a time, with reviews along the way, then Mix and Missing Number chapters.
 - **Daily bonus**: a challenge that either pushes ahead or goes back to a fact set a kid finds tricky.
 - **Choose your own**: Endless, a 60-second Time Trial, or Streak.
 - **Mix It Up**: plus, minus, times and divide shuffled together.

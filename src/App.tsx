@@ -38,7 +38,15 @@ export default function App() {
 
   const playStep = (step: Step) =>
     play(
-      { mode: 'guided', op: step.op, numbers: step.numbers, goal: step.goal, stepId: step.id, title: stepTitle(step) },
+      {
+        mode: 'guided',
+        op: step.op,
+        format: step.format,
+        numbers: step.numbers,
+        goal: step.goal,
+        stepId: step.id,
+        title: stepTitle(step),
+      },
       HOME,
     )
 

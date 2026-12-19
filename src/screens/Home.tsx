@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { OpIcon } from '../components/OpIcon'
 import { PathTrack } from '../components/PathTrack'
 import { bonusChip, type Bonus } from '../lib/bonus'
-import { currentStep, stepSubtitle, type Step } from '../lib/path'
+import { currentStep, opensChapter, stepSubtitle, type Step } from '../lib/path'
 import { GAME_INFO, MODE_INFO, type FreeMode, type Game } from '../lib/session'
 import { ensureDaily, useProfile } from '../lib/store'
 
@@ -31,7 +31,9 @@ export function Home({ onGuided, onBonus, onPick, onGame }: Props) {
       <section className="panel guided">
         <div className="panel-inner">
           <p className="eyebrow">Guided path</p>
-          <h2 className="guided-title">{!step ? 'All done!' : started ? 'Keep going' : 'Start'}</h2>
+          <h2 className="guided-title">
+            {!step ? 'All done!' : !started ? 'Start' : opensChapter(step) ? 'New chapter!' : 'Keep going'}
+          </h2>
           <p className="guided-sub">
             {step ? stepSubtitle(step) : 'You finished the whole path. Try the bonus or pick your own below.'}
           </p>

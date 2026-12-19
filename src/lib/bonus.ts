@@ -1,5 +1,5 @@
 import { NUMBERS, OPS, OP_INFO, PARTNERS, factKey, type Op } from './facts'
-import { STEPS, currentStep } from './path'
+import { STEPS, currentStep, type Step } from './path'
 import type { Profile } from './store'
 
 export type Bonus = {
@@ -53,7 +53,11 @@ export function pickBonus(p: Profile, date = new Date()): Bonus {
 
   const here = currentStep(p.completed)
   const hereIdx = here ? STEPS.indexOf(here) : STEPS.length
-  const numberSteps = STEPS.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'number')
+  // Bonuses stick to single-operation fact sets, so skip the Mix and Missing Number steps.
+  const numberSteps = STEPS.map((s, i) => ({ s, i })).filter(
+    (x): x is { s: Step & { op: Op }; i: number } =>
+      x.s.kind === 'number' && x.s.format === 'answer' && x.s.op !== 'mix',
+  )
   const untried = (from: number) =>
     numberSteps.find(({ s, i }) => i > from && byKey.get(`${s.op}:${s.numbers[0]}`)?.seen === 0)?.s
   const fresh = untried(hereIdx) ?? untried(-1)
@@ -80,6 +84,6 @@ export function pickBonus(p: Profile, date = new Date()): Bonus {
   if (weak.length) return sharpen()
   if (fresh) return tryNew()
 
-  const op = (here?.op ?? OPS[Math.floor(Math.random() * OPS.length)]) as Op
+  const op = here && here.op !== 'mix' ? here.op : OPS[Math.floor(Math.random() * OPS.length)]
   return { kind: 'mix', title: 'Go for a big run', op, numbers: NUMBERS, goal: 20, points: BONUS_POINTS }
 }
