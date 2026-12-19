@@ -16,9 +16,6 @@ type Phase = 'countdown' | 'ask' | 'correct' | 'wrong' | 'over'
 
 const FEEDBACK_MS = { correct: 280, wrong: 1700, wrongTimed: 1100, goal: 550, timeUp: 1100 }
 
-/** How long a card sits unanswered before the help button starts to glow. */
-const NUDGE_MS = 6000
-
 /** After a miss, ignore "next" this long, so a double tap or held Enter can't skip the tip. */
 const TIP_MIN_MS = 600
 
@@ -40,7 +37,6 @@ export function Session({ config, onFinish }: Props) {
   const [help, setHelp] = useState(0)
   /** On touch screens the hint takes the keypad's place; "Got it" puts the keypad back. */
   const [helpHidden, setHelpHidden] = useState(false)
-  const [nudge, setNudge] = useState(false)
   const hint = useMemo(() => hintFor(fact), [fact])
 
   const phaseRef = useRef(phase)
@@ -75,13 +71,6 @@ export function Session({ config, onFinish }: Props) {
   useEffect(() => {
     if (phase === 'ask') inputRef.current?.focus({ preventScroll: true })
   }, [phase, cardId])
-
-  // Glow the help button when a card has been up a while with no hint open.
-  useEffect(() => {
-    if (!helpOn || phase !== 'ask' || help > 0) return
-    const id = window.setTimeout(() => setNudge(true), NUDGE_MS)
-    return () => clearTimeout(id)
-  }, [helpOn, phase, help, cardId])
 
   // 3-2-1-Go before a time trial.
   useEffect(() => {
@@ -170,7 +159,6 @@ export function Session({ config, onFinish }: Props) {
     setInput('')
     setHelp(0)
     setHelpHidden(false)
-    setNudge(false)
     askedAt.current = Date.now()
     setPhase('ask')
   }
@@ -180,7 +168,6 @@ export function Session({ config, onFinish }: Props) {
   }
 
   const openHelp = () => {
-    setNudge(false)
     // Reopening a hidden hint picks up where it left off.
     if (help > 0 && helpHidden) setHelpHidden(false)
     else setHelp((h) => Math.min(3, Math.max(1, h + 1)))
@@ -337,13 +324,14 @@ export function Session({ config, onFinish }: Props) {
             {helpOn && showEquation && (phase === 'ask' || phase === 'correct') && (help === 0 || helpHidden) && (
               <button
                 type="button"
-                className={nudge ? 'help-btn is-nudge' : 'help-btn'}
+                className="help-btn"
                 disabled={phase !== 'ask'}
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={openHelp}
+                aria-label={help === 0 ? 'Help' : 'Show the hint again'}
+                title="Help"
               >
                 <BulbIcon />
-                {help === 0 ? 'Help' : 'Hint'}
               </button>
             )}
             {phase === 'countdown' && (
@@ -428,7 +416,7 @@ export function Session({ config, onFinish }: Props) {
 
 function BulbIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       <path
         d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.2 1.1 2v.7h5v-.7c0-.8.4-1.5 1.1-2A6 6 0 0 0 12 3z"
         fill="currentColor"

@@ -1845,16 +1845,14 @@ input:focus-visible {
   top: 18px;
   right: 18px;
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px 8px 12px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: #fff8e8;
-  color: #9a6510;
-  font-weight: 800;
-  font-size: 16px;
   box-shadow:
     0 0 0 2px #f6dfae,
     0 6px 14px -8px rgba(160, 110, 20, 0.45);
@@ -1870,21 +1868,10 @@ input:focus-visible {
   color: var(--orange);
 }
 
-.help-btn:hover {
-  background: #fff2d4;
-}
-
-.help-btn.is-nudge {
-  animation: help-glow 1.6s ease-in-out infinite;
-}
-
-@keyframes help-glow {
-  50% {
-    transform: scale(1.06);
-    box-shadow:
-      0 0 0 3px #f3c96b,
-      0 0 0 10px rgba(240, 165, 49, 0.22),
-      0 6px 14px -8px rgba(160, 110, 20, 0.45);
+/* Only real pointers: a tap on a phone would leave the hover color stuck. */
+@media (hover: hover) {
+  .help-btn:hover {
+    background: #fff2d4;
   }
 }
 
@@ -2363,8 +2350,8 @@ input:focus-visible {
   .help-btn {
     top: 12px;
     right: 12px;
-    padding: 6px 12px 6px 9px;
-    font-size: 14px;
+    width: 42px;
+    height: 42px;
   }
 
   .help-panel {
