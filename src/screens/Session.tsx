@@ -333,10 +333,12 @@ export function Session({ config, onFinish }: Props) {
           >
             <span className="card-glow glow-a" />
             <span className="card-glow glow-b" />
-            {helpOn && showEquation && phase === 'ask' && (help === 0 || helpHidden) && (
+            {/* Stays up through the "correct" flash so it doesn't blink out between cards. */}
+            {helpOn && showEquation && (phase === 'ask' || phase === 'correct') && (help === 0 || helpHidden) && (
               <button
                 type="button"
                 className={nudge ? 'help-btn is-nudge' : 'help-btn'}
+                disabled={phase !== 'ask'}
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={openHelp}
               >

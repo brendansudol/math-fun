@@ -1860,7 +1860,10 @@ input:focus-visible {
     0 6px 14px -8px rgba(160, 110, 20, 0.45);
   cursor: pointer;
   touch-action: manipulation;
-  animation: fade-in 0.3s ease-out;
+}
+
+.help-btn:disabled {
+  cursor: default;
 }
 
 .help-btn svg {
