@@ -1,5 +1,5 @@
 import { Confetti } from '../components/Confetti'
-import { factKey, factText } from '../lib/facts'
+import { OP_INFO, factKey, type Fact } from '../lib/facts'
 import { currentStep, stepSubtitle, type Step } from '../lib/path'
 import { MODE_INFO, type SessionResult } from '../lib/session'
 import { useProfile } from '../lib/store'
@@ -81,7 +81,7 @@ export function Summary({ result: r, onAgain, onHome, onStep }: Props) {
           <ul className="miss-list">
             {misses.map((f) => (
               <li key={factKey(f)} className="miss">
-                {factText(f)} = <strong>{f.answer}</strong>
+                <FactLine f={f} />
               </li>
             ))}
           </ul>
@@ -110,5 +110,15 @@ export function Summary({ result: r, onAgain, onHome, onStep }: Props) {
         )}
       </div>
     </main>
+  )
+}
+
+/** The whole equation, with the part the kid had to find in bold. */
+function FactLine({ f }: { f: Fact }) {
+  const part = (key: 'a' | 'b' | 'c') => (f.blank === key ? <strong>{f[key]}</strong> : f[key])
+  return (
+    <>
+      {part('a')} {OP_INFO[f.op].symbol} {part('b')} = {part('c')}
+    </>
   )
 }

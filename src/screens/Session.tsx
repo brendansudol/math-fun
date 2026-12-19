@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
 import { Keypad } from '../components/Keypad'
 import { OpIcon } from '../components/OpIcon'
-import { Deck, factKey, type Fact } from '../lib/facts'
+import { Deck, OP_INFO, factKey, opsFor, type Fact } from '../lib/facts'
 import { TIME_TRIAL_SECONDS, type SessionConfig, type SessionResult } from '../lib/session'
 import { POINTS, getProfile, recordAnswer, recordKey, submitRecord, updateProfile } from '../lib/store'
 
@@ -17,7 +17,7 @@ const FEEDBACK_MS = { correct: 280, wrong: 1700, wrongTimed: 1100, goal: 550, ti
 export function Session({ config, onFinish }: Props) {
   const { mode, goal = 10 } = config
   const deck = useRef<Deck | null>(null)
-  if (!deck.current) deck.current = new Deck(config.op, config.numbers, getProfile().stats)
+  if (!deck.current) deck.current = new Deck(opsFor(config.op), config.numbers, config.format, getProfile().stats)
 
   const [fact, setFact] = useState<Fact>(() => deck.current!.next())
   const [cardId, setCardId] = useState(0)
@@ -37,8 +37,11 @@ export function Session({ config, onFinish }: Props) {
 
   const coarse = useMemo(() => window.matchMedia('(pointer: coarse)').matches, [])
   const best = useMemo(
-    () => (mode === 'timed' || mode === 'streak' ? getProfile().records[recordKey(mode, config.op, config.numbers)] : undefined),
-    [mode, config.op, config.numbers],
+    () =>
+      mode === 'timed' || mode === 'streak'
+        ? getProfile().records[recordKey(mode, config.op, config.numbers, config.format)]
+        : undefined,
+    [mode, config.op, config.numbers, config.format],
   )
 
   const setPhase = (p: Phase) => {
@@ -105,7 +108,7 @@ export function Session({ config, onFinish }: Props) {
     let record: SessionResult['record']
     if (mode === 'timed' || mode === 'streak') {
       const value = mode === 'timed' ? t.correct : t.bestStreak
-      const prev = submitRecord(recordKey(mode, config.op, config.numbers), value)
+      const prev = submitRecord(recordKey(mode, config.op, config.numbers, config.format), value)
       record = { value, prev, isNew: value > 0 && (prev === undefined || value > prev) }
     }
 
@@ -209,6 +212,30 @@ export function Session({ config, onFinish }: Props) {
     mode !== 'timed' || endsAt.current === null ? 1 : Math.max(0, (endsAt.current - now) / (TIME_TRIAL_SECONDS * 1000))
 
   const showEquation = phase !== 'countdown' && !(phase === 'over' && mode === 'timed')
+  const eqClass = config.op === 'mix' ? 'equation is-mix' : 'equation'
+
+  const answerInput = (className: string) => (
+    <input
+      ref={inputRef}
+      className={className}
+      value={input}
+      onChange={(e) => type(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') submit(e.currentTarget.value.replace(/\D/g, ''))
+      }}
+      inputMode={coarse ? 'none' : 'numeric'}
+      autoComplete="off"
+      aria-label={fact.format === 'missing' ? 'The missing number' : 'Your answer'}
+      readOnly={phase !== 'ask'}
+    />
+  )
+
+  // The box that stands in for the hidden number in a missing-number card.
+  const slot = (
+    <span className={phase === 'wrong' ? 'eq-slot is-reveal' : 'eq-slot'}>
+      {phase === 'wrong' ? <strong>{fact.answer}</strong> : answerInput('slot-input')}
+    </span>
+  )
 
   return (
     <main className="page session">
@@ -255,13 +282,11 @@ export function Session({ config, onFinish }: Props) {
               </div>
             )}
             {phase === 'over' && mode === 'timed' && <div className="countdown is-final">Time’s up!</div>}
-            {showEquation && (
+            {showEquation && fact.format === 'answer' && (
               <>
-                <div className="equation" aria-label={`${fact.a} ${config.op} ${fact.b}`}>
+                <div className={eqClass} aria-label={`${fact.a} ${fact.op} ${fact.b}`}>
                   <span>{fact.a}</span>
-                  <span className="eq-op">
-                    <OpIcon op={fact.op} size={96} />
-                  </span>
+                  <EqOp op={fact.op} />
                   <span>{fact.b}</span>
                 </div>
                 {phase === 'wrong' ? (
@@ -270,20 +295,34 @@ export function Session({ config, onFinish }: Props) {
                     <strong>{fact.answer}</strong>
                   </div>
                 ) : (
-                  <input
-                    ref={inputRef}
-                    className="answer-box"
-                    value={input}
-                    onChange={(e) => type(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') submit(e.currentTarget.value.replace(/\D/g, ''))
-                    }}
-                    inputMode={coarse ? 'none' : 'numeric'}
-                    autoComplete="off"
-                    aria-label="Your answer"
-                    readOnly={phase !== 'ask'}
-                  />
+                  answerInput('answer-box')
                 )}
+              </>
+            )}
+            {showEquation && fact.format === 'missing' && (
+              <>
+                <div
+                  className={`${eqClass} is-missing`}
+                  aria-label={missingLabel(fact)}
+                  style={{ '--eq-em': missingWidth(fact) } as CSSProperties}
+                >
+                  {fact.blank === 'a' ? slot : <span>{fact.a}</span>}
+                  <EqOp op={fact.op} />
+                  {fact.blank === 'b' ? slot : <span>{fact.b}</span>}
+                  <span className="eq-equals" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <path d="M10 17h28M10 31h28" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                  <span>{fact.c}</span>
+                </div>
+                <p className="reveal-note" role="status">
+                  {phase === 'wrong' && (
+                    <>
+                      Not <s>{input}</s>
+                    </>
+                  )}
+                </p>
               </>
             )}
           </div>
@@ -299,7 +338,9 @@ export function Session({ config, onFinish }: Props) {
             onEnter={() => submit(input)}
           />
         ) : (
-          <p className="hint">Type your answer · press Enter to check</p>
+          <p className="hint">
+            {config.format === 'missing' ? 'Type the missing number' : 'Type your answer'} · press Enter to check
+          </p>
         )}
         {(mode === 'endless' || mode === 'streak') && (
           <button className="btn btn-soft" onClick={() => finish(false)} disabled={done.current}>
@@ -309,6 +350,28 @@ export function Session({ config, onFinish }: Props) {
       </div>
     </main>
   )
+}
+
+function EqOp({ op }: { op: Fact['op'] }) {
+  return (
+    <span className={`eq-op op-${op}`}>
+      <OpIcon op={op} size={96} />
+    </span>
+  )
+}
+
+function missingLabel(f: Fact) {
+  const part = (key: 'a' | 'b') => (f.blank === key ? 'blank' : String(f[key]))
+  return `${part('a')} ${OP_INFO[f.op].label.toLowerCase()} ${part('b')} equals ${f.c}`
+}
+
+/**
+ * Roughly how many ems wide a missing-number equation is, so the card can size
+ * its text to fit: digits, the answer slot, both symbols, gaps and a margin.
+ */
+function missingWidth(f: Fact) {
+  const digits = (['a', 'b', 'c'] as const).reduce((n, key) => (f.blank === key ? n : n + String(f[key]).length), 0)
+  return digits * 0.62 + 1.85 + 0.62 + 0.5 + 0.72 + 0.8
 }
 
 function Progress({ value, goal, label }: { value: number; goal: number; label: string }) {

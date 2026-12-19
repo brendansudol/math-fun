@@ -1,5 +1,11 @@
 export type Op = 'plus' | 'minus' | 'times' | 'divide'
 
+/** What a kid can pick to practice: one operation, or all four mixed together. */
+export type OpChoice = Op | 'mix'
+
+/** "answer": 3 + 2 = ?. "missing": 3 + ? = 5 or ? + 2 = 5. */
+export type Format = 'answer' | 'missing'
+
 export const OPS: Op[] = ['plus', 'minus', 'times', 'divide']
 
 export const OP_INFO: Record<Op, { label: string; symbol: string }> = {
@@ -7,6 +13,14 @@ export const OP_INFO: Record<Op, { label: string; symbol: string }> = {
   minus: { label: 'Minus', symbol: '−' },
   times: { label: 'Times', symbol: '×' },
   divide: { label: 'Divide', symbol: '÷' },
+}
+
+export function opsFor(choice: OpChoice): Op[] {
+  return choice === 'mix' ? OPS : [choice]
+}
+
+export function choiceLabel(choice: OpChoice) {
+  return choice === 'mix' ? 'Mix' : OP_INFO[choice].label
 }
 
 /** The numbers a kid can pick to practice ("Plus 3", "Times 7", …). */
@@ -17,45 +31,49 @@ export const PARTNERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 export type Fact = {
   op: Op
+  format: Format
   /** The number being practiced. */
   n: number
   /** The partner number (1…12). */
   k: number
-  /** Left operand as shown. */
+  /** The equation as shown: a op b = c. */
   a: number
-  /** Right operand as shown. */
   b: number
+  c: number
+  /** Which part the kid fills in. Always "c" for the answer format. */
+  blank: 'a' | 'b' | 'c'
   answer: number
 }
 
-export function factKey(f: Pick<Fact, 'op' | 'n' | 'k'>) {
-  return `${f.op}:${f.n}:${f.k}`
-}
-
-export function setKey(op: Op, n: number) {
-  return `${op}:${n}`
+/** Stats key. Missing-number facts are tracked apart from regular ones. */
+export function factKey(f: { op: Op; n: number; k: number; format?: Format }) {
+  return `${f.format === 'missing' ? 'm:' : ''}${f.op}:${f.n}:${f.k}`
 }
 
 /**
  * Build a fact. Plus and times flip their operands at random so kids see both
  * 3 × 9 and 9 × 3; minus and divide always take the practiced number away.
+ * Missing-number facts hide one side of the left-hand side at random.
  */
-export function makeFact(op: Op, n: number, k: number, flip = Math.random() < 0.5): Fact {
+export function makeFact(op: Op, n: number, k: number, format: Format = 'answer'): Fact {
+  const flip = Math.random() < 0.5
+  let a: number, b: number, c: number
   switch (op) {
     case 'plus':
-      return flip ? { op, n, k, a: k, b: n, answer: n + k } : { op, n, k, a: n, b: k, answer: n + k }
+      ;[a, b, c] = flip ? [k, n, n + k] : [n, k, n + k]
+      break
     case 'times':
-      return flip ? { op, n, k, a: k, b: n, answer: n * k } : { op, n, k, a: n, b: k, answer: n * k }
+      ;[a, b, c] = flip ? [k, n, n * k] : [n, k, n * k]
+      break
     case 'minus':
-      return { op, n, k, a: n + k, b: n, answer: k }
+      ;[a, b, c] = [n + k, n, k]
+      break
     case 'divide':
-      return { op, n, k, a: n * k, b: n, answer: k }
+      ;[a, b, c] = [n * k, n, k]
+      break
   }
-}
-
-export function factText(f: Fact, withAnswer = false) {
-  const s = `${f.a} ${OP_INFO[f.op].symbol} ${f.b}`
-  return withAnswer ? `${s} = ${f.answer}` : s
+  const blank = format === 'missing' ? (Math.random() < 0.5 ? 'a' : 'b') : 'c'
+  return { op, format, n, k, a, b, c, blank, answer: { a, b, c }[blank] }
 }
 
 export function numbersLabel(numbers: number[]) {
@@ -85,18 +103,21 @@ export class Deck {
   private retry: { fact: Fact; dueIn: number }[] = []
 
   constructor(
-    private op: Op,
+    private ops: Op[],
     private numbers: number[],
+    private format: Format = 'answer',
     private stats: Record<string, FactStat> = {},
   ) {}
 
   private pool(): Fact[] {
     const pool: Fact[] = []
-    for (const n of this.numbers) {
-      for (const k of PARTNERS) {
-        pool.push(makeFact(this.op, n, k))
-        const s = this.stats[factKey({ op: this.op, n, k })]
-        if (s && s.seen >= 2 && s.correct / s.seen < 0.7) pool.push(makeFact(this.op, n, k))
+    for (const op of this.ops) {
+      for (const n of this.numbers) {
+        for (const k of PARTNERS) {
+          pool.push(makeFact(op, n, k, this.format))
+          const s = this.stats[factKey({ op, n, k, format: this.format })]
+          if (s && s.seen >= 2 && s.correct / s.seen < 0.7) pool.push(makeFact(op, n, k, this.format))
+        }
       }
     }
     return shuffle(pool)
@@ -108,7 +129,7 @@ export class Deck {
     const dueIdx = this.retry.findIndex((r) => r.dueIn <= 0 && factKey(r.fact) !== avoid)
     if (dueIdx >= 0) {
       const { fact } = this.retry.splice(dueIdx, 1)[0]
-      return makeFact(fact.op, fact.n, fact.k)
+      return makeFact(fact.op, fact.n, fact.k, fact.format)
     }
     if (this.queue.every((f) => factKey(f) === avoid)) this.queue = [...this.queue, ...this.pool()]
     // The top of the deck is the end of the array.

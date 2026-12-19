@@ -917,6 +917,54 @@ input:focus-visible {
   color: var(--ink-2);
 }
 
+/* ---------- More games ---------- */
+
+.game-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.game-mix {
+  background:
+    radial-gradient(circle at 100% 100%, rgba(255, 214, 214, 0.65), transparent 58%),
+    linear-gradient(160deg, #fbfbfd 0%, #fdf5f5 100%);
+}
+
+.game-missing {
+  background:
+    radial-gradient(circle at 100% 100%, rgba(204, 240, 220, 0.8), transparent 58%),
+    linear-gradient(160deg, #fafcfb 0%, #f2faf5 100%);
+}
+
+.game-mix .mode-mark {
+  top: 30px;
+  right: 30px;
+}
+
+.game-missing .mode-mark {
+  top: 10px;
+  right: 40px;
+  font-size: 200px;
+}
+
+/* Sits in the top corner when the card has room, and just above the title when it doesn't. */
+.new-tag {
+  position: relative;
+  align-self: flex-start;
+  margin: -10px 0 auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffefc2;
+  color: var(--brick);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.game-grid .mode-title {
+  margin-top: 20px;
+}
+
 /* ---------- Picker ---------- */
 
 .op-grid {
@@ -924,6 +972,93 @@ input:focus-visible {
   grid-template-columns: repeat(4, 1fr);
   gap: 26px;
   margin-bottom: 38px;
+}
+
+.op-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+}
+
+.op-grid-5 .op-inner {
+  padding: 0 26px 28px;
+}
+
+.page-lede {
+  margin: 14px 0 0;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--ink-2);
+}
+
+.lede-eq {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  font-weight: 900;
+  box-shadow: var(--shadow-pill);
+  white-space: nowrap;
+}
+
+.lede-blank {
+  display: inline-block;
+  min-width: 1.4em;
+  margin: 0 2px;
+  border-radius: 8px;
+  background: var(--sky-50);
+  box-shadow: inset 0 0 0 2px var(--sky-ring);
+  color: var(--sky);
+  text-align: center;
+}
+
+.mode-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.mode-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--sky-50);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.16s cubic-bezier(0.3, 1.4, 0.5, 1),
+    background-color 0.16s ease;
+}
+
+.mode-chip:hover {
+  background: #e2f0fb;
+}
+
+.mode-chip-title {
+  font-weight: 900;
+  font-size: 24px;
+  color: #12466e;
+}
+
+.mode-chip-blurb {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.mode-chip.is-on {
+  background: var(--sky);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 24px -12px rgba(53, 140, 200, 0.8);
+}
+
+.mode-chip.is-on .mode-chip-title,
+.mode-chip.is-on .mode-chip-blurb {
+  color: var(--white);
 }
 
 .op-card {
@@ -1198,6 +1333,7 @@ input:focus-visible {
   justify-content: center;
   gap: clamp(20px, 4vh, 36px);
   overflow: hidden;
+  container-type: inline-size;
   background: linear-gradient(165deg, #ffffff 0%, #f7f9fc 55%, #eef2f7 100%);
   box-shadow:
     0 34px 60px -30px rgba(40, 50, 70, 0.4),
@@ -1283,6 +1419,113 @@ input:focus-visible {
 .eq-op .op-icon {
   width: 0.62em;
   height: 0.62em;
+}
+
+.equation.is-missing {
+  gap: 0.18em;
+  font-size: clamp(36px, calc(100cqw / var(--eq-em, 7)), 112px);
+}
+
+.eq-equals {
+  display: inline-flex;
+  color: #3b4352;
+}
+
+.eq-equals svg {
+  width: 0.5em;
+  height: 0.5em;
+}
+
+.eq-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85em;
+  height: 1.12em;
+  border-radius: 0.24em;
+  background: var(--white);
+  box-shadow:
+    0 0 0 3px var(--sky-ring),
+    0 0 0 8px rgba(181, 218, 243, 0.32),
+    inset 0 2px 6px rgba(20, 40, 70, 0.06);
+  transition: box-shadow 0.15s ease;
+}
+
+.eq-slot:focus-within {
+  box-shadow:
+    0 0 0 3px #8cc7ee,
+    0 0 0 9px rgba(140, 199, 238, 0.3),
+    inset 0 2px 6px rgba(20, 40, 70, 0.06);
+}
+
+.slot-input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  text-align: center;
+  font: inherit;
+  font-size: 0.76em;
+  font-weight: 900;
+  color: var(--ink);
+  caret-color: var(--ink);
+}
+
+.slot-input:focus-visible {
+  outline: none;
+}
+
+.is-correct .eq-slot {
+  box-shadow:
+    0 0 0 3px #86dcae,
+    0 0 0 9px rgba(46, 184, 114, 0.2);
+}
+
+.is-correct .slot-input {
+  color: var(--green);
+}
+
+.eq-slot.is-reveal {
+  box-shadow:
+    0 0 0 3px #ffc9a8,
+    0 0 0 9px rgba(255, 160, 110, 0.2);
+}
+
+.eq-slot.is-reveal strong {
+  font-size: 0.76em;
+  color: #e8590c;
+  animation: pop 0.35s ease-out;
+}
+
+.reveal-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14%;
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--ink-3);
+}
+
+.reveal-note s {
+  color: #b9bec6;
+}
+
+/* In mixed games each operator gets its own color, so a switch is easy to spot. */
+.equation.is-mix .op-minus {
+  color: #f08c2e;
+}
+
+.equation.is-mix .op-times {
+  color: var(--purple);
+}
+
+.equation.is-mix .op-divide {
+  color: var(--green);
 }
 
 .answer-box {
@@ -1704,6 +1947,49 @@ input:focus-visible {
 
   .op-label {
     font-size: 19px;
+  }
+
+  .op-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .op-grid-5 .op-card:last-child {
+    grid-column: span 2;
+    aspect-ratio: 32 / 10;
+  }
+
+  .op-grid-5 .op-inner {
+    padding: 0 22px 22px;
+  }
+
+  .page-lede {
+    font-size: 18px;
+  }
+
+  .mode-pick {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .mode-chip {
+    padding: 14px 20px;
+  }
+
+  .mode-chip-title {
+    font-size: 20px;
+  }
+
+  .game-missing .mode-mark {
+    font-size: 140px;
+  }
+
+  .game-mix .mode-mark svg {
+    width: 100px;
+    height: 100px;
+  }
+
+  .reveal-note {
+    font-size: 18px;
   }
 
   .numbers-panel {

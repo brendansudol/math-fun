@@ -3,8 +3,9 @@ import { Decor } from './components/Decor'
 import { TopBar } from './components/TopBar'
 import { bonusChip, type Bonus } from './lib/bonus'
 import { stepTitle, type Step } from './lib/path'
-import { MODE_INFO, type FreeMode, type SessionConfig, type SessionResult } from './lib/session'
+import { GAME_INFO, MODE_INFO, type FreeMode, type Game, type SessionConfig, type SessionResult } from './lib/session'
 import { useProfile } from './lib/store'
+import { GameSetup } from './screens/GameSetup'
 import { Home } from './screens/Home'
 import { Picker } from './screens/Picker'
 import { Session } from './screens/Session'
@@ -13,6 +14,7 @@ import { Summary } from './screens/Summary'
 type Screen =
   | { name: 'home' }
   | { name: 'picker'; mode: FreeMode }
+  | { name: 'game'; game: Game }
   | { name: 'session'; config: SessionConfig; run: number; from: Screen }
   | { name: 'summary'; result: SessionResult; from: Screen }
 
@@ -49,12 +51,24 @@ export default function App() {
 
   switch (screen.name) {
     case 'home':
-      body = <Home onGuided={playStep} onBonus={playBonus} onPick={(mode) => setScreen({ name: 'picker', mode })} />
+      body = (
+        <Home
+          onGuided={playStep}
+          onBonus={playBonus}
+          onPick={(mode) => setScreen({ name: 'picker', mode })}
+          onGame={(game) => setScreen({ name: 'game', game })}
+        />
+      )
       break
     case 'picker':
       crumbs = ['Practice', MODE_INFO[screen.mode].label]
       onBack = () => setScreen(HOME)
       body = <Picker mode={screen.mode} onStart={(config) => play(config, screen)} />
+      break
+    case 'game':
+      crumbs = ['Practice', GAME_INFO[screen.game].label]
+      onBack = () => setScreen(HOME)
+      body = <GameSetup game={screen.game} onStart={(config) => play(config, screen)} />
       break
     case 'session':
       crumbs = ['Practice', screen.config.title]

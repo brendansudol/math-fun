@@ -1,17 +1,19 @@
 import { useEffect } from 'react'
+import { OpIcon } from '../components/OpIcon'
 import { PathTrack } from '../components/PathTrack'
 import { bonusChip, type Bonus } from '../lib/bonus'
 import { currentStep, stepSubtitle, type Step } from '../lib/path'
-import { MODE_INFO, type FreeMode } from '../lib/session'
+import { GAME_INFO, MODE_INFO, type FreeMode, type Game } from '../lib/session'
 import { ensureDaily, useProfile } from '../lib/store'
 
 type Props = {
   onGuided: (step: Step) => void
   onBonus: (bonus: Bonus) => void
   onPick: (mode: FreeMode) => void
+  onGame: (game: Game) => void
 }
 
-export function Home({ onGuided, onBonus, onPick }: Props) {
+export function Home({ onGuided, onBonus, onPick, onGame }: Props) {
   const profile = useProfile()
   useEffect(() => ensureDaily(), [profile.id])
 
@@ -99,6 +101,38 @@ export function Home({ onGuided, onBonus, onPick }: Props) {
                   )}
                 </span>
                 <span className="mode-blurb">{MODE_INFO[m].blurb}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel choose">
+        <h2 className="choose-title">More games</h2>
+        <div className="mode-grid game-grid">
+          {(['mix', 'missing'] as const).map((g) => (
+            <button key={g} className={`mode-card game-${g}`} onClick={() => onGame(g)}>
+              <span className="mode-inner">
+                <span className="new-tag">New</span>
+                <span className="mode-mark" aria-hidden="true">
+                  {g === 'mix' ? <OpIcon op="mix" size={150} /> : '?'}
+                </span>
+                <span className="mode-title">
+                  {g === 'mix' ? (
+                    <>
+                      Mix
+                      <br />
+                      It Up
+                    </>
+                  ) : (
+                    <>
+                      Missing
+                      <br />
+                      Number
+                    </>
+                  )}
+                </span>
+                <span className="mode-blurb">{GAME_INFO[g].blurb}</span>
               </span>
             </button>
           ))}
