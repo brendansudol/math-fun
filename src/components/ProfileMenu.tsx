@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { AVATARS, addProfile, renameProfile, switchProfile, useAppState, useProfile } from '../lib/store'
+import { AVATARS, addProfile, removeProfile, renameProfile, switchProfile, useAppState, useProfile } from '../lib/store'
 
 type Editing = null | { kind: 'add' | 'edit'; name: string; emoji: string }
 
@@ -8,6 +8,7 @@ export function ProfileMenu() {
   const me = useProfile()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Editing>(null)
+  const [removing, setRemoving] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -25,7 +26,9 @@ export function ProfileMenu() {
   }, [open])
 
   useEffect(() => {
-    if (!open) setEditing(null)
+    if (open) return
+    setEditing(null)
+    setRemoving(false)
   }, [open])
 
   const save = (e: FormEvent) => {
@@ -54,7 +57,28 @@ export function ProfileMenu() {
             <span className="points-label">points</span>
           </div>
 
-          {editing ? (
+          {removing ? (
+            <div className="profile-form" role="group" aria-labelledby="remove-title">
+              <p id="remove-title" className="remove-title">
+                Remove {me.name}?
+              </p>
+              <p className="remove-note">Their points, path progress and records will be gone for good.</p>
+              <div className="form-row">
+                <button className="link-btn" autoFocus onClick={() => setRemoving(false)}>
+                  Cancel
+                </button>
+                <button
+                  className="btn btn-danger btn-sm"
+                  onClick={() => {
+                    removeProfile(me.id)
+                    setOpen(false)
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : editing ? (
             <form className="profile-form" onSubmit={save}>
               <label className="form-label" htmlFor="profile-name">
                 {editing.kind === 'add' ? 'New player' : 'Edit player'}
@@ -81,6 +105,11 @@ export function ProfileMenu() {
                 ))}
               </div>
               <div className="form-row">
+                {editing.kind === 'edit' && profiles.length > 1 && (
+                  <button type="button" className="link-btn link-danger" onClick={() => setRemoving(true)}>
+                    Remove
+                  </button>
+                )}
                 <button type="button" className="link-btn" onClick={() => setEditing(null)}>
                   Cancel
                 </button>

@@ -369,6 +369,32 @@ input:focus-visible {
   gap: 8px;
 }
 
+.link-danger {
+  margin-right: auto;
+  color: var(--red);
+}
+
+.link-danger:hover {
+  background: #fdf0ed;
+}
+
+.remove-title,
+.remove-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove-title {
+  font-weight: 900;
+  font-size: 18px;
+}
+
+.remove-note {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
 /* ---------- Page scaffolding ---------- */
 
 .page {
@@ -476,6 +502,20 @@ input:focus-visible {
   box-shadow:
     0 1px 0 var(--blue-dark),
     0 6px 14px -8px rgba(34, 162, 224, 0.7);
+}
+
+.btn-danger {
+  color: var(--white);
+  background: var(--red);
+  box-shadow: 0 3px 0 var(--brick);
+}
+
+.btn-danger:hover {
+  filter: brightness(1.05);
+}
+
+.btn-danger:active {
+  box-shadow: 0 1px 0 var(--brick);
 }
 
 .btn-soft {

@@ -8,7 +8,7 @@ Flash-card math practice for kids: plus, minus, times and divide facts for 2 thr
 - **Mix It Up**: plus, minus, times and divide shuffled together.
 - **Missing Number**: find the hidden number, like 3 + ? = 5 or ? ÷ 4 = 6.
 - **Help when stuck**: a hint button teaches a strategy for the exact problem (make a 10, near doubles, times 10 minus one group, …) in three steps: a nudge, the steps, then dots to count. After a miss, the same trick shows before the next card. Off in Time Trial and Streak.
-- **Profiles**: each kid gets their own progress, points and records, saved in the browser.
+- **Profiles**: each kid gets their own progress, points and records, saved in the browser. Add, edit or remove players from the menu in the top right.
 
 ## Develop
 

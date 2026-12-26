@@ -95,9 +95,24 @@ export function updateProfile(fn: (p: Profile) => void) {
   commit({ ...state, profiles: state.profiles.map((p) => (p.id === current.id ? copy : p)) })
 }
 
+/** First "Player N" not already taken, since removals can leave gaps. */
+function defaultName() {
+  let n = state.profiles.length + 1
+  while (state.profiles.some((p) => p.name === `Player ${n}`)) n++
+  return `Player ${n}`
+}
+
 export function addProfile(name: string, emoji: string) {
-  const p = newProfile(name.trim() || `Player ${state.profiles.length + 1}`, emoji)
+  const p = newProfile(name.trim() || defaultName(), emoji)
   commit({ profiles: [...state.profiles, p], activeId: p.id })
+}
+
+/** Deletes a player and all their progress. The last player can't be removed. */
+export function removeProfile(id: string) {
+  const profiles = state.profiles.filter((p) => p.id !== id)
+  if (!profiles.length) return
+  const activeId = profiles.some((p) => p.id === state.activeId) ? state.activeId : profiles[0].id
+  commit({ profiles, activeId })
 }
 
 export function switchProfile(id: string) {
